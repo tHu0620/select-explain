@@ -375,6 +375,7 @@ async function captureRect(rect) {
 function openAskWithShot(shot) {
   if (!askWin || askWin.isDestroyed()) askWin = createAskWindow();
   quotes = [];
+  docTask = null;
   const title = `截图 ${shot.w}×${shot.h}`;
   lastTitle = title;
   const sendContext = () => sendTo(askWin, 'ask:context', { selection: '', title, quotes: [], shot: true });
@@ -735,17 +736,40 @@ function composeFirstMessage(selection, title, question, doc, quotes) {
  *  文档背景常是整篇网页（新闻/案件/医疗等），比选区更容易误触审核。 */
 function stripDocContext(msgs) {
   let changed = false;
-  for (const m of msgs) {
-    if (!m || m.role !== 'user' || typeof m.content !== 'string') continue;
-    const start = m.content.indexOf('【文档全文（背景资料）】');
-    if (start < 0) continue;
-    let end = m.content.indexOf('【选中的原文', start);
-    if (end < 0) end = m.content.indexOf('【用户的问题】', start);
-    if (end < 0) continue;
-    m.content = m.content.slice(0, start) + m.content.slice(end);
+  const strip = (s) => {
+    const start = s.indexOf('【文档全文（背景资料）】');
+    if (start < 0) return s;
+    let end = s.indexOf('【选中的原文', start);
+    if (end < 0) end = s.indexOf('【用户的问题】', start);
+    if (end < 0) return s;
     changed = true;
+    return s.slice(0, start) + s.slice(end);
+  };
+  for (const m of msgs) {
+    if (!m || m.role !== 'user') continue;
+    if (typeof m.content === 'string') {
+      m.content = strip(m.content);
+    } else if (Array.isArray(m.content)) {
+      for (const part of m.content) {
+        if (part && part.type === 'text' && typeof part.text === 'string') part.text = strip(part.text);
+      }
+    }
   }
   return changed;
+}
+
+/** 请求里是否还带文档背景（纯文本或多模态分段都算）。 */
+function hasDocContext(msgs) {
+  return msgs.some((m) => {
+    if (!m || m.role !== 'user') return false;
+    if (typeof m.content === 'string') return m.content.includes('【文档全文（背景资料）】');
+    if (Array.isArray(m.content)) {
+      return m.content.some(
+        (p) => p && p.type === 'text' && typeof p.text === 'string' && p.text.includes('【文档全文（背景资料）】')
+      );
+    }
+    return false;
+  });
 }
 
 function startStream(win, attempt = 0) {
@@ -797,9 +821,7 @@ function startStream(win, attempt = 0) {
           }
           const risk = /content\s+(exists\s+)?risk|content\s+risk|内容.{0,6}风险/i.test(msg);
           const reqMsgs = requestMessages();
-          const hadDoc = reqMsgs.some(
-            (m) => typeof m.content === 'string' && m.content.includes('【文档全文（背景资料）】')
-          );
+          const hadDoc = hasDocContext(reqMsgs);
           if (risk && stripDocContext(reqMsgs)) {
             console.log('[stream] content risk, retry without document context');
             sendTo(win, 'answer:thinking', '背景资料触发接口内容审核，已去掉背景资料重试…');
@@ -810,9 +832,13 @@ function startStream(win, attempt = 0) {
           if (risk) {
             const id = rid ? `（request_id: ${rid}）` : '';
             const hint = hadDoc ? '已自动去掉背景资料重试，仍未通过；' : '';
-            msg =
-              `接口的内容审核没通过${id}。这不是应用故障，通常是选区、背景资料或问题里含有接口判定为敏感的内容。` +
-              `${hint}可以缩小选区、换个问法，或点「换模型重试」。`;
+            const hasImage = reqMsgs.some(
+              (m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url')
+            );
+            msg = hasImage
+              ? `接口的内容审核没通过${id}。这不是应用故障，通常是截图里有接口判定为敏感的画面（人脸、新闻图片、大面积文字）。可以缩小截图范围、避开敏感画面，或点「换模型重试」。`
+              : `接口的内容审核没通过${id}。这不是应用故障，通常是选区、背景资料或问题里含有接口判定为敏感的内容。` +
+                `${hint}可以缩小选区、换个问法，或点「换模型重试」。`;
           }
           sendTo(win, 'answer:error', msg);
         });
@@ -1698,7 +1724,9 @@ async function openAnswer({ selection, title, question, quotes: qs, shot }) {
   const q = question || '解释这段文字';
   const qlist = Array.isArray(qs) && qs.length ? qs : selection ? [{ text: selection, title }] : [];
   curMeta = { selection: selection || '', title: title || '', question: q, quotes: qlist.map((x) => ({ text: String(x.text || '').slice(0, 300), title: x.title || '' })), model: cfg.model };
-  const doc = docTask ? await Promise.race([docTask, sleep(2500).then(() => null)]) : null;
+  // 截图题只看图，绝不带上一轮残留的整篇文档背景（既跑题，也容易触发接口审核）
+  const doc = shot ? null : docTask ? await Promise.race([docTask, sleep(2500).then(() => null)]) : null;
+  docTask = null;
   if (doc) console.log('[doc] using', doc.len, 'chars via', doc.source);
   let first = composeFirstMessage(selection, title, q, doc, qlist);
   if (shot) first += '\n【附图】上面这张截图是用户从屏幕上截取的区域，请结合图中内容回答。';
