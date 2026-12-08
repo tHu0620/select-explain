@@ -192,16 +192,14 @@ ELECTRON_RUN_AS_NODE=1 "$HOME/.dsh/electron/electron.exe" . --searchtest
 
 ## 作为 DSH 插件安装（2026-12）
 
-仓库里的 `dsh-bundle/` 是一个 DSH bundle（宿主插件 `dsh-select-explain`），由 DSH 拉起本应用，不再依赖手动 `start.cmd`。
+仓库里的 `packages/dsh-select-explain/` 是一个 DSH bundle（宿主插件 `dsh-select-explain`），由 DSH 拉起本应用，不再依赖手动 `start.cmd`。
 
-- 安装：`plugin_manager install_bundle`，target 填本机 `dsh-bundle` 目录的绝对路径；安装后的 entryId 是 `include:dsh-select-explain`，启停都用它。
+- 安装：`plugin_manager install_bundle`，target 填本机 `packages/dsh-select-explain` 目录的绝对路径；安装后的 entryId 是 `include:dsh-select-explain`，启停都用它。
 - 运行数据：`%USERPROFILE%\.dsh\profiles\<profile>\select-explain\`（配置、术语本、历史、截图都落在这里）；插件升级只同步代码，不覆盖这些数据文件。
 - 首次启用会把包内 `app/` 同步到该目录，再用 `%USERPROFILE%\.dsh\electron\electron.exe` 启动；所以仍需本机已装 DSH 桌面版。
 - 热键、托盘、语音、划词行为与绿色版完全一致；桌宠 TTS 仍依赖 dsh-pet 的 `127.0.0.1:56955`。
 - 安装/升级后刷新一次 DSH 页面，设置页会多出「划词提问」一节：可改三个热键、模型、`max_tokens`、文档语境、朗读音色等；保存会写 profile 下的 `config.json` 并自动重启应用。接口是同源的 `/dsh-select-explain-api/config`。
-- 装好后在 DSH 设置页会多出「划词提问」一节，可直接改热键、模型、`max_tokens` 和朗读选项；保存后写入 profile 下的 `config.json` 并自动重启应用。首次安装（或升级插件）后刷新一次 DSH 页面，客户端设置页才会加载。
 - 如果你之前用 `autostart.vbs` 配过开机自启，建议禁用 `Startup\select-explain.lnk`，避免与插件双开抢单实例锁；回退时删插件、再恢复该快捷方式即可。
-- 安装或升级后刷新一次 DSH 页面，`设置 → 划词提问` 可以改热键、模型、`max_tokens`、文档语境和朗读选项；保存会写入 profile 下的 `config.json` 并自动重启应用。底层接口是同源的 `GET/POST /dsh-select-explain-api/config`。
 
 ## 截图
 
