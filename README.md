@@ -207,13 +207,3 @@ ELECTRON_RUN_AS_NODE=1 "$HOME/.dsh/electron/electron.exe" . --searchtest
 ![答案窗口](shot-answer.png)
 
 ![热键设置](shot-settings.png)
-
-## 作为 DSH 插件安装（2026-12）
-
-仓库里的 `dsh-bundle/` 把应用包成了 DSH bundle：宿主插件 `dsh-select-explain` 在 DSH 启动时拉起本地 Electron 应用，应用代码随包分发到 DSH profile，数据也落在 profile，不再依赖本仓库所在路径。
-
-- 本地安装：用 DSH 插件面板，或 `plugin_manager install_bundle`，target 填 `dsh-bundle/` 的绝对路径；安装后启用，应用从 `%USERPROFILE%\.dsh\profiles\desktop\select-explain` 启动。
-- 数据目录：`%USERPROFILE%\.dsh\profiles\desktop\select-explain`（`config.json` / `terms.jsonl` / `history.jsonl`）；升级插件只覆盖代码，不会覆盖这三个文件。
-- 仍依赖本机已安装的 DSH 提供的 `%USERPROFILE%\.dsh\electron\electron.exe`，不内置运行时；Windows-only。
-- 语音仍需要 `dsh-pet`（`http://127.0.0.1:56955/dsh-pet-7340`）；没有桌宠时问答正常，只是不朗读、不弹气泡。
-- 旧的开机自启快捷方式已改名为 `select-explain.lnk.disabled`，改用 DSH 插件自启；两者不要同时开，会争单实例锁。
