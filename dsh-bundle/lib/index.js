@@ -19,9 +19,13 @@ import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { registerConfigApi } from './config-api.js'
 
 /** 本包根目录（lib/ 的上一级）。 */
 const PKG_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+
+/** 设置页接口需要宿主 webServer；不声明 inject 时 ctx.webServer 是 undefined。 */
+export const inject = ['webServer']
 
 /** 同步应用代码时跳过的条目：这些是用户数据或构建产物。 */
 const APP_COPY_SKIP = new Set([
@@ -57,6 +61,15 @@ function resolveProfileDir() {
 }
 
 /**
+ * 应用运行目录：<profile>/select-explain/，代码与用户数据同目录。
+ *
+ * @returns {string} 运行目录绝对路径
+ */
+function resolveRunDir() {
+  return path.join(resolveProfileDir(), 'select-explain')
+}
+
+/**
  * 包内应用源目录：配置优先，默认本包下的 app/。
  *
  * @param {Record<string, unknown>} config 插件行配置
@@ -88,7 +101,7 @@ function resolveElectron(config) {
  * @returns {string} profile 内运行目录
  */
 function prepareRunDir(sourceDir) {
-  const runDir = path.join(resolveProfileDir(), 'select-explain')
+  const runDir = resolveRunDir()
   mkdirSync(runDir, { recursive: true })
   for (const entry of readdirSync(sourceDir, { withFileTypes: true })) {
     if (APP_COPY_SKIP.has(entry.name) || entry.name.endsWith('.log')) continue
@@ -213,4 +226,28 @@ export function apply(ctx, config) {
     }
     return () => stop(log)
   })
+
+  const runDir = resolveRunDir()
+  const restart = () => {
+    stop(log)
+    setTimeout(() => {
+      try {
+        start(config, log)
+      } catch (error) {
+        log.error(`[select-explain] 设置保存后重启失败：${error.message}`)
+      }
+    }, 1200)
+  }
+
+  try {
+    registerConfigApi(ctx, {
+      dataDir: runDir,
+      defaultsPath: path.join(PKG_DIR, 'app', 'config.json'),
+      restart,
+      log,
+    })
+  } catch (error) {
+    // 设置页接口不可用不应影响应用本身启动。
+    log.warn(`[select-explain] 注册设置页接口失败：${error.message}`)
+  }
 }

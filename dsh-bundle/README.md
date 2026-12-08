@@ -51,6 +51,12 @@ plugin_manager install_bundle <本目录的绝对路径>
 | `autoStart` | `true` | 插件激活时是否立刻拉起应用 |
 | `electronPath` | `''` | Electron 可执行文件；留空 = `~/.dsh/electron/electron.exe` |
 
+## 在 DSH 设置页修改应用配置
+
+安装或升级插件后刷新一次 DSH 页面，设置页会多出「划词提问」一节。这里改的是应用自己的 `config.json`（热键、模型、`max_tokens`、文档语境、朗读等），保存后宿主插件自动重启应用；插件行配置（`appDir` / `autoStart` / `electronPath`）仍在上面的 `cordis.patch.yml` 里。
+
+设置页读写的宿主接口是同源的 `/dsh-select-explain-api/config`（GET 读、POST 写），只接受白名单字段；应用未启动时接口也可用，保存会顺带拉起应用。
+
 ## 不在本包里
 
 - Electron 运行时
