@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>解释</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css" />
+<style>
+  :root {
+    --bg: #15171c;
+    --bg-soft: #1b1e25;
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e8eaf0;
+    --muted: #8b93a3;
+    --accent: #6aa8ff;
+    --warn: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    font: 15px/1.78 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    margin: 6px;
+    height: calc(100% - 12px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+  }
+  .head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    -webkit-app-region: drag;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+  .dot.busy { animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+  .label { font-size: 12px; letter-spacing: 0.04em; color: #c9d0dc; }
+  .status { font-size: 11px; color: #6d7585; }
+  .src {
+    flex: 1; min-width: 0; text-align: right; font-size: 11px; color: #5f6675;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .acts { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+  .btn {
+    padding: 3px 8px; border-radius: 6px; cursor: pointer;
+    font-size: 11.5px; color: #aab2c0;
+    background: transparent; border: 1px solid transparent;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.07); color: #eef2f8; }
+  .btn.close:hover { background: rgba(255, 120, 100, 0.18); color: #ffb4a8; }
+  .btn.on { color: #cfe3ff; border-color: rgba(106, 168, 255, 0.55); background: rgba(106, 168, 255, 0.16); }
+  .body { flex: 1; overflow-y: auto; padding: 12px 14px 4px; }
+  .body::-webkit-scrollbar { width: 8px; }
+  .body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 8px; border: 2px solid var(--bg); }
+  .md { user-select: text; }
+  .md p { margin: 0 0 9px; }
+  .md .h { margin: 4px 0 7px; font-weight: 600; color: #f0f3f9; }
+  .md ul { margin: 0 0 9px; padding-left: 18px; }
+  .md li { margin: 2px 0; }
+  .md code {
+    font: 12px/1.4 "Cascadia Code", Consolas, monospace;
+    background: rgba(255, 255, 255, 0.07); padding: 1px 5px; border-radius: 4px; color: #d3e2ff;
+  }
+  .md pre {
+    margin: 0 0 9px; padding: 9px 11px; overflow-x: auto;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .md pre code { background: none; padding: 0; color: #cdd6e6; }
+  .md strong { color: #f2f5fb; font-weight: 600; }
+  .quote {
+    margin: 0 0 10px; padding: 6px 10px 6px 11px;
+    border-left: 2px solid rgba(106, 168, 255, 0.5);
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 0 8px 8px 0;
+    color: #9aa2b1; font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    user-select: none;
+  }
+  .qa { margin: 14px 0 10px; color: #a8b0be; font-size: 12.5px; user-select: none; }
+  .qa b { color: var(--accent); font-weight: 500; margin-right: 6px; }
+  .err { color: var(--warn); font-size: 12.5px; padding: 4px 0; }
+  .err-acts { display: flex; gap: 8px; margin-top: 10px; -webkit-app-region: no-drag; }
+  .qref {
+    display: none; align-items: center; gap: 6px; margin: 0 12px 6px;
+    padding: 5px 8px; border-left: 2px solid var(--accent); background: rgba(106, 168, 255, 0.08);
+    border-radius: 4px; font-size: 12px; color: #9fb3cf; -webkit-app-region: no-drag;
+  }
+  .qref.on { display: flex; }
+  .qref .qt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qref b { cursor: pointer; color: #c9d4e4; font-weight: 400; padding: 0 2px; }
+  .qref b:hover { color: #ffb4a8; }
+  .foot {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  #f {
+    flex: 1; height: 32px; outline: none;
+    padding: 0 10px;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); font: inherit; font-size: 12.5px;
+  }
+  #f:focus { border-color: rgba(106, 168, 255, 0.5); }
+  #f::placeholder { color: #666e7d; }
+  .send {
+    width: 34px; height: 32px; border-radius: 8px; cursor: pointer;
+    background: rgba(106, 168, 255, 0.16); border: 1px solid rgba(106, 168, 255, 0.3);
+    color: #cfe1ff; font-size: 14px;
+  }
+  .send:hover { background: rgba(106, 168, 255, 0.26); }
+  .toast {
+    position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%) translateY(6px);
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(30, 34, 42, 0.96); border: 1px solid var(--line);
+    color: #c9d0dc; font-size: 11.5px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { color: #ffb4a8; border-color: rgba(255, 138, 122, 0.35); }
+  /* KaTeX：公式用正文字号，长公式横向滚动，别撑破卡片 */
+  .md .katex { font-size: 1.04em; }
+  .md .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .md .tex-fallback { color: #ffb4a8; }
+  .shot {
+    display: none; max-width: 100%; max-height: 200px; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12); margin: 0 0 8px 0;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <span class="dot" id="dot"></span>
+      <span class="label">解释</span>
+      <span class="status" id="status"></span>
+      <span class="src" id="src"></span>
+      <span class="acts">
+        <button class="btn" id="long" title="保留整段对话上下文（默认只带最近 3 轮）">长对话</button>
+        <button class="btn" id="halt" title="停止生成（保留已收到的内容）" style="display:none">停止</button>
+        <button class="btn" id="copy" title="复制全文">复制</button>
+        <button class="btn" id="pin" title="把这份答案固定到一个新窗口（之后再提问也不会被顶掉）">钉住</button>
+        <button class="btn" id="spk" title="朗读这段话">🔊</button>
+        <button class="btn" id="pet" title="把这段发到桌宠气泡">桌宠</button>
+        <button class="btn" id="term" title="把选中的术语存进术语本（自动写一句定义）">术语</button>
+        <button class="btn close" id="close" title="关闭">✕</button>
+      </span>
+    </div>
+    <div class="body" id="bodyInner">
+      <img class="shot" id="shot" alt="" />
+      <div class="quote" id="quote"></div>
+      <div class="md" id="md"></div>
+    </div>
+    <div class="qref" id="qref"><span class="qt" id="qt"></span><b id="qx" title="取消引用">×</b></div>
+    <div class="foot">
+      <input id="f" placeholder="继续追问…" spellcheck="false" />
+      <button class="send" id="send" title="发送">↵</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script>
+  const mdEl = document.getElementById('md');
+  const bodyEl = document.getElementById('bodyInner');
+  const quoteEl = document.getElementById('quote');
+  const srcEl = document.getElementById('src');
+  const shotEl = document.getElementById('shot');
+  const statusEl = document.getElementById('status');
+  const dot = document.getElementById('dot');
+  // 固定窗口（pin=1）：只读展示，不追问、不朗读、不自动调高窗口
+  const PIN = new URLSearchParams(location.search).get('pin') === '1';
+  if (PIN) {
+    const foot = document.querySelector('.foot');
+    if (foot) foot.style.display = 'none';
+    ['long', 'halt', 'spk', 'pet', 'term'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    const qr = document.getElementById('qref');
+    if (qr) qr.style.display = 'none';
+    const lab = document.querySelector('.label');
+    if (lab) lab.textContent = '已固定';
+  }
+  const toastEl = document.getElementById('toast');
+  const input = document.getElementById('f');
+  const longBtn = document.getElementById('long');
+
+  // ---------- 长对话（默认只带最近 3 轮问答，长对话模式带全部）----------
+  let longMode = false;
+  function setLong(on) {
+    longMode = !!on;
+    longBtn.classList.toggle('on', longMode);
+    longBtn.title = longMode ? '当前保留全部上下文，点击恢复只带最近 3 轮' : '保留整段对话上下文（默认只带最近 3 轮）';
+  }
+  longBtn.addEventListener('click', () => {
+    setLong(!longMode);
+    window.api.longContext(longMode);
+    toast(longMode ? '长对话：保留全部上下文' : '已恢复：只带最近 3 轮');
+  });
+
+  // ---------- 朗读（音频由主进程调桌宠的 Edge TTS 合成后在本地播放）----------
+  const spkBtn = document.getElementById('spk');
+  let speaking = false;
+  let audioQueue = []; // 已预取（new Audio + load）的播放元素，按到达顺序排队
+  let audioEpoch = 0;
+  let playingEl = null;
+  function setSpeak(on) {
+    speaking = on;
+    spkBtn.textContent = on ? '⏹' : '🔊';
+    spkBtn.title = on ? '停止朗读' : '朗读这段话';
+  }
+  // 立刻停掉当前播放与排队（新朗读/停止/关闭时用）
+  function stopAudioNow() {
+    audioQueue = [];
+    try {
+      if (playingEl) { playingEl.pause(); playingEl.currentTime = 0; }
+    } catch {}
+    playingEl = null;
+    try { speechSynthesis.cancel(); } catch {}
+    setSpeak(false);
+  }
+  // 预取：音频一到就建元素并 load，把解码提前到当前段还在播的时候，
+  // 下一段开播时不必再切 src + 重新解码，句与句之间几乎无停顿。
+  function prefetchAudio(r) {
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = 'data:' + (r.mime || 'audio/mpeg') + ';base64,' + r.data;
+    el._kb = Math.round(String(r.data || '').length / 1024) + 'KB';
+    try { el.load(); } catch {}
+    return el;
+  }
+  // 渐进朗读：主进程按句推 answer:audio，这里顺序播放已预取的片段
+  function pumpAudio() {
+    if (speaking) return;
+    const el = audioQueue.shift();
+    if (!el) { setSpeak(false); return; }
+    playingEl = el;
+    el.addEventListener('ended', () => {
+      speaking = false;
+      playingEl = null;
+      pumpAudio();
+    }, { once: true });
+    el.addEventListener('error', () => {
+      console.log('[audio] decode error, skip one segment');
+      speaking = false;
+      playingEl = null;
+      pumpAudio();
+    }, { once: true });
+    el.play()
+      .then(() => {
+        setSpeak(true);
+        console.log('[audio] playing', el._kb, 'q=' + audioQueue.length, 'ready=' + el.readyState);
+      })
+      .catch((e) => {
+        console.log('[audio] play failed', e.message);
+        toast('播放失败：' + e.message, true);
+        speaking = false;
+        playingEl = null;
+        setSpeak(false);
+        pumpAudio();
+      });
+  }
+  function enqueueAudio(r) {
+    if (!r) return;
+    // 代数更大的音频 = 新的一次朗读：旧的排队和正在播的直接作废
+    if (r.epoch != null) {
+      if (r.epoch < audioEpoch) return;
+      if (r.epoch > audioEpoch) {
+        audioEpoch = r.epoch;
+        stopAudioNow();
+      }
+    }
+    if (!r.ok) {
+      toast('朗读失败：' + (r.error || '未知错误'), true);
+      return;
+    }
+    const el = prefetchAudio(r);
+    audioQueue.push(el);
+    console.log('[audio] prefetch', el._kb, 'q=' + audioQueue.length);
+    pumpAudio();
+  }
+  let raw = '';
+  let busy = false;
+  let fullText = '';
+
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // ---------- LaTeX：本地 vendor/katex 离线渲染（不联网） ----------
+  // 先把 $...$ / $$...$$ / \(...\) / \[...\] 抠成占位符，避免被 markdown 的转义和
+  // 粗体/行内 code 规则破坏公式内容；HTML 生成完再统一替换成 KaTeX 的输出。
+  const mathStore = [];
+  function stashMath(tex, display) {
+    mathStore.push({ tex, display });
+    return '\u0000M' + (mathStore.length - 1) + '\u0000';
+  }
+  function protectMath(chunk) {
+    return chunk
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => stashMath(t, true))
+      .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => stashMath(t, true))
+      .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => stashMath(t, false))
+      .replace(/\$([^$\n]+?)\$/g, (all, t) => (/^\s|\s$/.test(t) ? all : stashMath(t, false)));
+  }
+  function renderMath(html) {
+    return html.replace(/\u0000M(\d+)\u0000/g, (_, n) => {
+      const m = mathStore[Number(n)];
+      if (!m) return '';
+      try {
+        return katex.renderToString(m.tex.trim(), {
+          displayMode: m.display,
+          throwOnError: false,
+          strict: false,
+          output: 'html',
+        });
+      } catch (e) {
+        return '<code class="tex-fallback">' + esc(m.tex.trim()) + '</code>';
+      }
+    });
+  }
+
+  /** 极简 Markdown → HTML：标题/列表/段落/代码块 + 行内 code 与 **粗体**。 */
+  function toHtml(text) {
+    const out = [];
+    const chunks = text.split(/```/);
+    chunks.forEach((chunk, i) => {
+      if (i % 2 === 1) {
+        const body = chunk.replace(/^[a-zA-Z]*\n/, '');
+        out.push('<pre><code>' + esc(body.replace(/\n$/, '')) + '</code></pre>');
+        return;
+      }
+      chunk = protectMath(chunk);
+      let list = [];
+      const flush = () => {
+        if (list.length) { out.push('<ul>' + list.map((li) => '<li>' + li + '</li>').join('') + '</ul>'); list = []; }
+      };
+      const lines = chunk.split('\n');
+      let para = [];
+      const flushP = () => {
+        if (para.length) { out.push('<p>' + para.join('<br>') + '</p>'); para = []; }
+      };
+      for (const line of lines) {
+        const t = line.trimEnd();
+        if (!t.trim()) { flushP(); flush(); continue; }
+        if (/^\s*([-*•]|\d+[.)])\s+/.test(t)) {
+          flushP();
+          list.push(inline(t.replace(/^\s*([-*•]|\d+[.)])\s+/, '')));
+          continue;
+        }
+        if (/^#{1,6}\s+/.test(t)) {
+          flushP(); flush();
+          out.push('<div class="h">' + inline(t.replace(/^#{1,6}\s+/, '')) + '</div>');
+          continue;
+        }
+        flush();
+        para.push(inline(t));
+      }
+      flushP(); flush();
+    });
+    return out.join('');
+  }
+  function inline(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  }
+
+  let raf = 0;
+  function paint() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const atBottom = bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 24;
+      mdEl.innerHTML = renderMath(toHtml(raw));
+      if (atBottom) bodyEl.scrollTop = bodyEl.scrollHeight;
+      fit();
+    });
+  }
+
+  let lastH = 0;
+  function fit() {
+    if (PIN) return; // 固定窗口高度固定，由 .md 自己滚动
+    const card = document.querySelector('.card');
+    const head = document.querySelector('.head').offsetHeight;
+    const foot = document.querySelector('.foot').offsetHeight;
+    const inner = document.querySelector('.md').scrollHeight + (quoteEl.offsetHeight || 0);
+    const h = 12 + head + foot + 24 + Math.min(inner, 560);
+    if (Math.abs(h - lastH) > 8) {
+      lastH = h;
+      window.api.setHeight(h);
+    }
+  }
+
+  function toast(msg, bad) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('bad', !!bad);
+    toastEl.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => toastEl.classList.remove('show'), bad ? 4000 : 2200);
+  }
+
+  function setBusy(v, label) {
+    const hb = document.getElementById('halt');
+    if (hb) hb.style.display = v && !PIN ? '' : 'none';
+    busy = v;
+    dot.classList.toggle('busy', v);
+    statusEl.textContent = label || (v ? '生成中…' : '');
+    input.disabled = v;
+    document.getElementById('send').disabled = v;
+  }
+
+  window.api.onBegin((c) => {
+    setLong(false);
+    raw = '';
+    fullText = '';
+    lastH = 0;
+    stopAudioNow();
+    clearQuote();
+    mdEl.innerHTML = '';
+    mdEl.scrollTop = 0;
+    const sel = (c.selection || '').replace(/\s+/g, ' ').trim();
+    quoteEl.textContent = sel ? sel : '（未抓到选中文字）';
+    quoteEl.style.display = sel ? '' : 'none';
+    const shotUrl = c.shot && c.shot.dataUrl ? c.shot.dataUrl : '';
+    shotEl.src = shotUrl;
+    shotEl.style.display = shotUrl ? 'block' : 'none';
+    srcEl.textContent = c.title || '';
+    srcEl.title = c.title || '';
+    setBusy(true, '思考中…');
+    input.value = '';
+    input.placeholder = '继续追问…';
+    fit();
+  });
+
+  window.api.onThinking(() => { if (busy) statusEl.textContent = '思考中…'; });
+  window.api.onDelta((chunk) => { raw += chunk; if (busy) statusEl.textContent = '生成中…'; paint(); });
+  window.api.onDone((full) => {
+    fullText = full || raw;
+    raw = fullText;
+    paint();
+    setBusy(false, PIN ? '已固定' : '');
+  });
+  window.api.onError((msg) => {
+    setBusy(false);
+    mdEl.innerHTML =
+      '<div class="err">出错了：' +
+      esc(String(msg)) +
+      '</div><div class="err-acts"><button class="btn" id="retry">重试</button>' +
+      '<button class="btn" id="switchModel">换模型重试</button></div>';
+    const rb = document.getElementById('retry');
+    if (rb) rb.addEventListener('click', () => window.api.retry());
+    const sb = document.getElementById('switchModel');
+    if (sb) sb.addEventListener('click', () => window.api.switchModel());
+    fit();
+  });
+  window.api.onRetryStart((r) => {
+    raw = '';
+    fullText = '';
+    lastH = 0;
+    stopAudioNow();
+    mdEl.innerHTML = '';
+    setBusy(true, r && r.model ? '重试中 · ' + r.model : '重试中…');
+    fit();
+  });
+  window.api.onStopped(() => {
+    fullText = raw;
+    setBusy(false, '已停止');
+    toast('已停止生成');
+  });
+  document.getElementById('halt').addEventListener('click', () => window.api.stopAnswer());
+  window.api.onAudio((r) => enqueueAudio(r));
+  // 主进程已作废旧朗读（新提问/重播/停止）：清空本地队列
+  window.api.onSpeakClear((p) => {
+    audioEpoch = p && p.epoch != null ? p.epoch : audioEpoch + 1;
+    stopAudioNow();
+  });
+  window.api.onPet((r) => {
+    if (r && r.ok) toast('已发到桌宠气泡');
+    else toast('桌宠没收到：' + (r && r.error ? r.error : '未知错误'), true);
+  });
+  window.api.onUsage((u) => {
+    if (!u) return;
+    const tok = u.usage ? u.usage.total_tokens || u.usage.completion_tokens : 0;
+    const parts = [u.model, (u.ms / 1000).toFixed(1) + 's'];
+    if (tok) parts.push(tok + ' tok');
+    statusEl.textContent = parts.filter(Boolean).join(' · ');
+    statusEl.title = u.usage ? JSON.stringify(u.usage) : '';
+  });
+  window.api.onSpeakFallback((payload) => {
+    try {
+      const text = typeof payload === 'string' ? payload : payload && payload.text;
+      const ep = payload && payload.epoch;
+      if (!text || !('speechSynthesis' in window)) return;
+      if (ep != null && ep !== audioEpoch) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).slice(0, 2000));
+      u.lang = 'zh-CN';
+      u.rate = 1.05;
+      speechSynthesis.speak(u);
+      toast('桌宠语音暂不可用，改用系统语音');
+      console.log('[audio] local speechSynthesis fallback', text.length, 'chars');
+    } catch (e) {
+      console.log('[audio] local speech failed', e.message);
+    }
+  });
+  window.api.onFollowup((p) => {
+    const text = typeof p === 'string' ? p : (p && p.text) || '';
+    const ref = typeof p === 'object' && p ? String(p.quote || '') : '';
+    const div = document.createElement('div');
+    div.className = 'qa';
+    div.innerHTML = '<b>追问</b>' + (ref ? '<span class="fq">引用：' + esc(ref) + '</span>' : '') + esc(text);
+    mdEl.appendChild(div);
+    raw = '';
+    setBusy(true, '思考中…');
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+    fit();
+  });
+
+  let refQuote = '';
+  const qref = document.getElementById('qref');
+  const qtEl = document.getElementById('qt');
+  function clearQuote() {
+    refQuote = '';
+    if (qref) qref.classList.remove('on');
+    if (qtEl) qtEl.textContent = '';
+  }
+  function sendFollowup(text) {
+    window.api.followup({ text, quote: refQuote });
+    clearQuote();
+    try {
+      const s = window.getSelection();
+      if (s) s.removeAllRanges();
+    } catch {}
+  }
+  document.addEventListener('selectionchange', () => {
+    if (PIN || !qref || busy) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const t = String(sel.toString() || '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    const node = sel.anchorNode;
+    if (!node || !mdEl.contains(node)) return;
+    refQuote = t.slice(0, 600);
+    qtEl.textContent = refQuote.length > 90 ? refQuote.slice(0, 90) + '…' : refQuote;
+    qref.title = refQuote;
+    qref.classList.add('on');
+  });
+  const qx = document.getElementById('qx');
+  if (qx) qx.addEventListener('click', clearQuote);
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !busy && input.value.trim()) {
+      const text = input.value.trim();
+      input.value = '';
+      sendFollowup(text);
+    } else if (e.key === 'Escape') {
+      window.api.closeAnswer();
+    }
+  });
+  document.getElementById('send').addEventListener('click', () => {
+    if (!busy && input.value.trim()) {
+      const text = input.value.trim();
+      input.value = '';
+      sendFollowup(text);
+    }
+  });
+  document.getElementById('copy').addEventListener('click', () => {
+    const text = fullText || raw;
+    if (!text) return;
+    window.api.copy(text);
+    toast('已复制');
+  });
+  document.getElementById('pin').addEventListener('click', () => {
+    const text = fullText || raw;
+    if (!text.trim()) { toast('还没有答案可固定', true); return; }
+    window.api.pin({ selection: quoteEl.textContent || '', title: srcEl.textContent || '', answer: text });
+    toast('已固定到新窗口');
+  });
+  document.getElementById('spk').addEventListener('click', () => {
+    if (speaking) { stopAudioNow(); window.api.stopSpeak(); return; }
+    const text = fullText || raw;
+    if (!text) { toast('还没有内容', true); return; }
+    toast('正在合成语音…');
+    window.api.speak(text);
+  });
+  document.getElementById('pet').addEventListener('click', () => {
+    const text = fullText || raw;
+    if (!text) return;
+    window.api.pushPet(text);
+  });
+  document.getElementById('term').addEventListener('click', () => {
+    const sel = (quoteEl.textContent || '').trim();
+    if (!sel) { toast('没有选中的文字', true); return; }
+    const term = (sel.split(/[。！？；\n]/)[0] || sel).replace(/^[\s"'“”‘’(（【]+|[\s"'“”‘’）)】]+$/g, '').slice(0, 40);
+    if (!term) { toast('没有可存的术语', true); return; }
+    toast('正在生成术语解释…');
+    window.api.explainTerm({ term, ctx: sel.slice(0, 600), title: srcEl.textContent || '' });
+  });
+  window.api.onTermAdded((r) => {
+    if (r && r.ok) toast('已存入术语本：' + r.term);
+    else toast('存术语失败：' + ((r && r.error) || '未知错误'), true);
+  });
+  document.getElementById('close').addEventListener('click', () => (PIN ? window.api.pinClose() : window.api.closeAnswer()));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') PIN ? window.api.pinClose() : window.api.closeAnswer();
+  });
+</script>
+</body>
+</html>

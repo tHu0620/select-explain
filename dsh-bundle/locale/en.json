@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Select explain",
+    "description": "Runs the local select-explain desktop assistant from DSH: select text or a screen region, get an explanation, and keep a term notebook. The plugin starts the app's Electron process with the DSH Electron runtime, keeps its data in the DSH profile directory, and stops the process when the plugin is disabled. The app is bundled; the plugin does not bundle the Electron runtime or API keys."
+  }
+}

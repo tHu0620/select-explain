@@ -190,6 +190,16 @@ ELECTRON_RUN_AS_NODE=1 "$HOME/.dsh/electron/electron.exe" . --searchtest
 - 内存实测：正常 GPU 加速约 560 MB（5 进程）；加 `--disable-gpu` 约 360 MB（4 进程）。透明窗和 KaTeX 会走软件合成，暂不设为默认；想省内存可在快捷方式里自己加 `--disable-gpu` 试。
 - 启动排查：若双击后无窗口且 `run.log` 为空，多半是还有残留实例占着单实例锁——`electron.exe .` 的命令行不含项目目录名，要按项目路径或 `--user-data-dir` 过滤后全部结束，再启动。
 
+## 作为 DSH 插件安装（2026-12）
+
+仓库里的 `dsh-bundle/` 是一个 DSH bundle（宿主插件 `dsh-select-explain`），由 DSH 拉起本应用，不再依赖手动 `start.cmd`。
+
+- 安装：`plugin_manager install_bundle`，target 填本机 `dsh-bundle` 目录的绝对路径；安装后的 entryId 是 `include:dsh-select-explain`，启停都用它。
+- 运行数据：`%USERPROFILE%\.dsh\profiles\<profile>\select-explain\`（配置、术语本、历史、截图都落在这里）；插件升级只同步代码，不覆盖这些数据文件。
+- 首次启用会把包内 `app/` 同步到该目录，再用 `%USERPROFILE%\.dsh\electron\electron.exe` 启动；所以仍需本机已装 DSH 桌面版。
+- 热键、托盘、语音、划词行为与绿色版完全一致；桌宠 TTS 仍依赖 dsh-pet 的 `127.0.0.1:56955`。
+- 如果你之前用 `autostart.vbs` 配过开机自启，建议禁用 `Startup\select-explain.lnk`，避免与插件双开抢单实例锁；回退时删插件、再恢复该快捷方式即可。
+
 ## 截图
 
 ![划词提问](shot-ask.png)
@@ -197,3 +207,13 @@ ELECTRON_RUN_AS_NODE=1 "$HOME/.dsh/electron/electron.exe" . --searchtest
 ![答案窗口](shot-answer.png)
 
 ![热键设置](shot-settings.png)
+
+## 作为 DSH 插件安装（2026-12）
+
+仓库里的 `dsh-bundle/` 把应用包成了 DSH bundle：宿主插件 `dsh-select-explain` 在 DSH 启动时拉起本地 Electron 应用，应用代码随包分发到 DSH profile，数据也落在 profile，不再依赖本仓库所在路径。
+
+- 本地安装：用 DSH 插件面板，或 `plugin_manager install_bundle`，target 填 `dsh-bundle/` 的绝对路径；安装后启用，应用从 `%USERPROFILE%\.dsh\profiles\desktop\select-explain` 启动。
+- 数据目录：`%USERPROFILE%\.dsh\profiles\desktop\select-explain`（`config.json` / `terms.jsonl` / `history.jsonl`）；升级插件只覆盖代码，不会覆盖这三个文件。
+- 仍依赖本机已安装的 DSH 提供的 `%USERPROFILE%\.dsh\electron\electron.exe`，不内置运行时；Windows-only。
+- 语音仍需要 `dsh-pet`（`http://127.0.0.1:56955/dsh-pet-7340`）；没有桌宠时问答正常，只是不朗读、不弹气泡。
+- 旧的开机自启快捷方式已改名为 `select-explain.lnk.disabled`，改用 DSH 插件自启；两者不要同时开，会争单实例锁。

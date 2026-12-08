@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "划词讲解",
+    "description": "由 DSH 拉起本地 select-explain 桌面助手：划词或截屏取词后讲解，并维护术语本。插件复用 DSH 自带的 Electron 运行时启动应用，把配置、术语和历史上移到 DSH profile 目录，停用插件时结束应用进程。应用代码随包分发，不内置 Electron 运行时，也不保存 API key。"
+  }
+}

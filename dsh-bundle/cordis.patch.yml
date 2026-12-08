@@ -1,0 +1,28 @@
+# ============================================================================
+# dsh-select-explain 的 bundle patch
+# ============================================================================
+#
+# 【这是什么】
+#   bundle 的挂载声明：DSH 按层栈把各 bundle 的 patch 叠成配置树，本文件是
+#   本 bundle 这一层的全部内容（见 references/host-plugin.md:3）。
+#
+# 【约束】
+#   - insert 往配置树加行；每行有 id（覆盖时按它定位）与 name（模块名）
+#   - id 必须与包名一致（商城预检按它比对 entryIds）
+#   - "id: 值" 那一行不能写行尾注释：商城预检用正则抓值并要求其后直接换行
+#   - name 解析到 package.json 的 exports["."]（lib/index.js）
+#
+# 【配置】
+#   下面的 config 是插件行配置，激活时原样传给 apply(ctx, config)：
+#     appDir      应用目录；留空 = <本包目录>/app
+#     autoStart   插件激活时是否立刻拉起应用，默认 true
+#     electronPath Electron 可执行文件；留空 = ~/.dsh/electron/electron.exe
+# ============================================================================
+
+- insert:
+    - id: dsh-select-explain
+      name: 'dsh-select-explain'
+      config:
+        appDir: ''
+        autoStart: true
+        electronPath: ''

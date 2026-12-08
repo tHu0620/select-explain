@@ -1,0 +1,10 @@
+{
+  "name": "select-explain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "划词提问：在任意应用里选中文字，热键提问，答案流式显示并推到 dsh-pet 桌宠气泡",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  }
+}

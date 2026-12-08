@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>截图提问</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  body { cursor: crosshair; user-select: none; }
+  #full {
+    position: fixed; inset: 0; background: rgba(8, 10, 14, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    font: 15px/1.6 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; color: #e8ecf3;
+  }
+  #full .hint { padding: 10px 18px; border-radius: 10px; background: rgba(20, 23, 30, 0.85); border: 1px solid rgba(255, 255, 255, 0.14); }
+  #full .hint b { color: #6aa8ff; font-weight: 600; }
+  #sel {
+    position: fixed; display: none; border: 1px solid #6aa8ff;
+    box-shadow: 0 0 0 9999px rgba(8, 10, 14, 0.45);
+    background: transparent;
+  }
+  #size {
+    position: fixed; display: none; padding: 2px 6px; border-radius: 4px;
+    background: #6aa8ff; color: #0b0d12; font: 11px/1.4 Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+<div id="full"><div class="hint">拖动框选要提问的区域　<b>Esc</b> 取消</div></div>
+<div id="sel"></div>
+<div id="size"></div>
+<script>
+  const full = document.getElementById('full');
+  const sel = document.getElementById('sel');
+  const sizeEl = document.getElementById('size');
+  let sx = 0, sy = 0, dragging = false;
+
+  function paint(x, y, w, h) {
+    sel.style.display = 'block';
+    sel.style.left = x + 'px';
+    sel.style.top = y + 'px';
+    sel.style.width = w + 'px';
+    sel.style.height = h + 'px';
+    sizeEl.style.display = 'block';
+    sizeEl.textContent = Math.round(w) + ' × ' + Math.round(h);
+    sizeEl.style.left = x + 'px';
+    sizeEl.style.top = Math.max(0, y - 20) + 'px';
+  }
+
+  window.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    dragging = true;
+    sx = e.clientX; sy = e.clientY;
+    full.style.display = 'none';
+    paint(sx, sy, 0, 0);
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const x = Math.min(sx, e.clientX), y = Math.min(sy, e.clientY);
+    paint(x, y, Math.abs(e.clientX - sx), Math.abs(e.clientY - sy));
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const x = Math.min(sx, e.clientX), y = Math.min(sy, e.clientY);
+    const w = Math.abs(e.clientX - sx), h = Math.abs(e.clientY - sy);
+    if (w < 8 || h < 8) { full.style.display = 'flex'; sel.style.display = 'none'; sizeEl.style.display = 'none'; return; }
+    window.api.shotRect({ x, y, w, h });
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.api.shotCancel();
+  });
+</script>
+</body>
+</html>

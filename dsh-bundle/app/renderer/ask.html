@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>划词提问</title>
+<style>
+  :root {
+    --bg: #15171c;
+    --bg-soft: #1c1f26;
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e8eaf0;
+    --muted: #8b93a3;
+    --accent: #6aa8ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    font: 13px/1.5 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .card {
+    margin: 6px;
+    height: calc(100% - 12px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+  .head { display: flex; align-items: center; gap: 8px; min-height: 18px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+  .label { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+  .src {
+    flex: 1; min-width: 0; text-align: right; font-size: 11px; color: #5f6675;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc {
+    display: none; flex: none; font-size: 10px; line-height: 15px; color: #7fbf94;
+    border: 1px solid rgba(127, 191, 148, 0.35); border-radius: 999px; padding: 0 6px;
+  }
+  .sel {
+    position: relative;
+    max-height: 42px;
+    overflow: hidden;
+    padding: 5px 8px 5px 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    color: #b9c0cd;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .sel::before {
+    content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+    width: 2px; border-radius: 2px; background: var(--accent); opacity: 0.7;
+  }
+  .sel.empty { color: #7a8291; font-style: normal; }
+  /* 多段引用：多段时这一段接管 .sel 的位置，避免窗口变高 */
+  .quotes { display: none; flex-wrap: wrap; gap: 4px; margin: 7px 0 10px; }
+  .quotes.on { display: flex; }
+  .qtag {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+    padding: 2px 3px 2px 8px; border-radius: 6px; font-size: 11px; line-height: 16px;
+    background: rgba(106, 168, 255, 0.10); border: 1px solid rgba(106, 168, 255, 0.22); color: #b9cdf0;
+  }
+  .qtag .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }
+  .qtag b { cursor: pointer; color: #7f8ba0; font-weight: 400; padding: 0 3px; }
+  .qtag b:hover { color: #ff9d9d; }
+  #q {
+    width: 100%; height: 40px; resize: none; outline: none;
+    padding: 9px 11px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--text);
+    font: inherit;
+    transition: border-color 0.15s ease;
+  }
+  #q:focus { border-color: rgba(106, 168, 255, 0.55); }
+  #q::placeholder { color: #666e7d; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .chip {
+    padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid transparent;
+    color: #c3cad6; font-size: 12px;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .chip:hover { background: rgba(106, 168, 255, 0.16); color: #eaf1ff; }
+  .sel.empty[data-paste="1"] { cursor: pointer; color: #8fb7ff; }
+  .sel.empty[data-paste="1"]:hover { text-decoration: underline; }
+  .hint { margin-left: auto; color: #5b6272; font-size: 11px; }
+  kbd {
+    font: inherit; font-size: 10.5px; color: #8b93a3;
+    padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 4px; background: rgba(255, 255, 255, 0.04);
+  }
+  .mic {
+    padding: 3px 9px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid transparent; color: #c3cad6;
+  }
+  .mic:hover { background: rgba(106, 168, 255, 0.16); color: #eaf1ff; }
+  .mic.rec { background: rgba(255, 107, 107, 0.2); border-color: rgba(255, 107, 107, 0.5); color: #ffd7d7; }
+  .mic.busy { opacity: 0.6; cursor: default; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <span class="dot"></span>
+      <span class="label">划词提问</span>
+      <span class="doc" id="doc"></span>
+      <span class="src" id="src"></span>
+    </div>
+    <div class="sel empty" id="preview">正在抓取选中文字…</div>
+    <div class="quotes" id="quotes"></div>
+    <textarea id="q" placeholder="解释这段（回车发送）" spellcheck="false"></textarea>
+    <div class="row">
+      <span class="chip" data-ask="解释这段文字">解释</span>
+      <span class="chip" data-ask="翻译成自然的中文；如果原文已是中文，翻译成英文">翻译</span>
+      <span class="chip" data-ask="用三句话概括这段的核心意思">概括</span>
+      <button class="mic" id="mic" title="点一下开始录音，再点一下结束（识别成文字填进输入框）">🎤</button>
+      <span class="hint"><kbd>Enter</kbd> 发送 · <kbd>Esc</kbd> 关闭</span>
+    </div>
+  </div>
+<script>
+  const input = document.getElementById('q');
+  const preview = document.getElementById('preview');
+  const src = document.getElementById('src');
+  const docBadge = document.getElementById('doc');
+  const quotesEl = document.getElementById('quotes');
+  let ctx = { selection: '', title: '' };
+  let qs = [];
+
+  window.api.onAskDoc((d) => {
+    const len = Number(d && d.len) || 0;
+    if (len > 0) {
+      docBadge.textContent = '背景 ' + len + ' 字';
+      docBadge.title = '已读到整篇文档，会作为理解语境的背景（来源：' + (d.source || '未知') + '）';
+      docBadge.style.display = 'inline-block';
+    } else {
+      docBadge.style.display = 'none';
+    }
+  });
+
+  window.api.onAskContext((c) => {
+    ctx = c || { selection: '', title: '' };
+    qs = Array.isArray(ctx.quotes) && ctx.quotes.length ? ctx.quotes.slice() : ctx.selection && ctx.selection.trim() ? [{ text: ctx.selection, title: ctx.title }] : [];
+    const has = !!(ctx.selection && ctx.selection.trim());
+    if (has) {
+      const flat = ctx.selection.replace(/\s+/g, ' ').trim();
+      preview.textContent = flat.length > 180 ? flat.slice(0, 180) + '…' : flat;
+      preview.classList.remove('empty');
+      preview.dataset.paste = '';
+      preview.title = ctx.selection;
+    } else if (ctx.shot) {
+      preview.textContent = '已截取屏幕画面，直接回车让它解释这张图';
+      preview.classList.remove('empty');
+      preview.dataset.paste = '';
+    } else {
+      preview.textContent = '没抓到选中文字：按 Ctrl+C 复制后点这里粘贴（也可直接打字提问）';
+      preview.classList.add('empty');
+      preview.dataset.paste = '1';
+      preview.title = '点击从剪贴板粘贴';
+    }
+    src.textContent = ctx.title || '';
+    docBadge.style.display = 'none';
+    renderQuotes();
+    input.value = '';
+    input.focus();
+  });
+
+  // 提问窗开着时再按热键：追加一段引用（最多 3 段）
+  window.api.onAskQuote((c) => {
+    qs = Array.isArray(c && c.quotes) ? c.quotes.slice() : qs;
+    if (c && c.title) src.textContent = c.title;
+    renderQuotes();
+    input.focus();
+  });
+
+  function renderQuotes() {
+    if (qs.length > 1) {
+      quotesEl.innerHTML = '';
+      qs.forEach((q, i) => {
+        const tag = document.createElement('span');
+        tag.className = 'qtag';
+        const t = document.createElement('span');
+        t.className = 't';
+        const flat = String(q.text || '').replace(/\s+/g, ' ').trim();
+        t.textContent = i + 1 + '. ' + (flat.length > 42 ? flat.slice(0, 42) + '…' : flat);
+        t.title = String(q.text || '');
+        const x = document.createElement('b');
+        x.textContent = '×';
+        x.title = '移除这段引用';
+        x.addEventListener('click', () => {
+          qs.splice(i, 1);
+          renderQuotes();
+          input.focus();
+        });
+        tag.appendChild(t);
+        tag.appendChild(x);
+        quotesEl.appendChild(tag);
+      });
+      quotesEl.classList.add('on');
+      preview.style.display = 'none';
+    } else {
+      quotesEl.classList.remove('on');
+      quotesEl.innerHTML = '';
+      preview.style.display = '';
+    }
+  }
+
+  // 抓不到选区时的兜底：用户自己 Ctrl+C 之后，点一下预览条从剪贴板补进来
+  preview.addEventListener('click', async () => {
+    if (preview.dataset.paste !== '1') return;
+    let t = '';
+    try { t = await window.api.pasteSelection(); } catch { t = ''; }
+    if (!t) {
+      preview.textContent = '剪贴板里没有文字：先在要问的窗口里选中文字按 Ctrl+C，再点这里';
+      return;
+    }
+    ctx.selection = t;
+    const flat = t.replace(/s+/g, ' ').trim();
+    preview.textContent = flat.length > 180 ? flat.slice(0, 180) + '…' : flat;
+    preview.classList.remove('empty');
+    preview.dataset.paste = '';
+    preview.title = t;
+    input.focus();
+  });
+
+  function submit(question) {
+    window.api.submit({ question: (question ?? input.value).trim(), selection: ctx.selection, title: ctx.title, quotes: qs });
+    input.value = '';
+  }
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    } else if (e.key === 'Escape') {
+      window.api.closeAsk();
+    }
+  });
+  document.querySelectorAll('.chip').forEach((el) => {
+    el.addEventListener('click', () => submit(el.dataset.ask));
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.api.closeAsk();
+  });
+
+  // ---------- 语音提问：录音 → WAV(16k 单声道) → 桌宠 /voice/hear ----------
+  const micEl = document.getElementById('mic');
+  let rec = null;
+  let recTimer = null;
+
+  function encodeWav(chunks, sampleRate) {
+    let n = 0;
+    for (const c of chunks) n += c.length;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const dv = new DataView(buf);
+    const ws = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, n * 2, true);
+    let off = 44;
+    for (const c of chunks) {
+      for (let i = 0; i < c.length; i++) {
+        const s = Math.max(-1, Math.min(1, c[i]));
+        dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        off += 2;
+      }
+    }
+    return new Uint8Array(buf);
+  }
+
+  function toBase64(bytes) {
+    let s = '';
+    const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(s);
+  }
+
+  function setMic(state, label) {
+    micEl.classList.remove('rec', 'busy');
+    if (state) micEl.classList.add(state);
+    micEl.textContent = label;
+  }
+
+  async function startRec() {
+    if (rec) return stopRec();
+    try {
+      setMic('busy', '…');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      await ctx.resume();
+      const src = ctx.createMediaStreamSource(stream);
+      const node = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(node);
+      node.connect(ctx.destination);
+      rec = { ctx, stream, src, node, chunks, t0: Date.now() };
+      const tick = () => {
+        if (!rec) return;
+        const s = ((Date.now() - rec.t0) / 1000).toFixed(1);
+        micEl.textContent = '● ' + s;
+        if (Date.now() - rec.t0 > 60000) stopRec();
+      };
+      tick();
+      recTimer = setInterval(tick, 200);
+      micEl.classList.add('rec');
+      micEl.title = '再点一下结束录音';
+    } catch (e) {
+      console.log('[mic] open failed', String(e.message || e));
+      setMic(null, '🎤');
+      input.placeholder = '麦克风打不开：' + String(e.message || e).slice(0, 40);
+    }
+  }
+
+  async function stopRec() {
+    if (!rec) return;
+    const cur = rec;
+    rec = null;
+    if (recTimer) clearInterval(recTimer);
+    recTimer = null;
+    try { cur.node.disconnect(); } catch {}
+    try { cur.src.disconnect(); } catch {}
+    try { cur.stream.getTracks().forEach((t) => t.stop()); } catch {}
+    try { await cur.ctx.close(); } catch {}
+    const secs = (Date.now() - cur.t0) / 1000;
+    let total = 0;
+    for (const c of cur.chunks) total += c.length;
+    console.log('[mic] recorded', secs.toFixed(1) + 's', total, 'samples');
+    if (secs < 0.4 || total < 1600) {
+      setMic(null, '🎤');
+      micEl.title = '再点一下结束';
+      input.placeholder = '录得太短了，再试一次';
+      return;
+    }
+    setMic('busy', '识别…');
+    try {
+      const wav = encodeWav(cur.chunks, cur.ctx.sampleRate);
+      const r = await window.api.hearAudio({ audio: toBase64(wav) });
+      console.log('[mic] hear', JSON.stringify(r).slice(0, 120));
+      if (r && r.ok && r.text) {
+        input.value = (input.value ? input.value + ' ' : '') + r.text;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        input.placeholder = '听写完成，可改再发（回车发送）';
+      } else {
+        input.placeholder = '没听清：' + String((r && r.error) || '识别失败').slice(0, 60);
+      }
+    } catch (e) {
+      input.placeholder = '识别失败：' + String(e.message || e).slice(0, 60);
+    }
+    setMic(null, '🎤');
+    micEl.title = '点一下开始录音，再点一下结束';
+  }
+
+  if (micEl) micEl.addEventListener('click', () => (rec ? stopRec() : startRec()));
+  window.addEventListener('beforeunload', () => { try { if (rec) rec.stream.getTracks().forEach((t) => t.stop()); } catch {} });
+</script>
+</body>
+</html>
