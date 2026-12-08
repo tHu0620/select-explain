@@ -1,6 +1,6 @@
 {
   "name": "dsh-select-explain",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "划词、截图、术语本三合一的桌面讲解助手：由 DSH 宿主插件拉起本地 Electron 应用，数据与配置存放在 DSH profile 目录下，并可在 DSH 设置页修改热键与朗读选项。",
   "type": "module",
   "main": "lib/index.js",

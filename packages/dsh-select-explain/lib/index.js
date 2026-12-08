@@ -216,7 +216,13 @@ export function apply(ctx, config) {
     error: (message) => (logger ? logger.error(message) : console.error(message)),
   }
 
+  // 设置保存后是延迟重启；插件若在这 1.2 秒内被停用，定时器必须取消，
+  // 否则会在插件卸载后把应用重新拉起来，留下一个没人管的孤儿进程。
+  let disposed = false
+  let restartTimer = null
+
   ctx.effect(() => {
+    disposed = false
     if (config?.autoStart !== false) {
       try {
         start(config, log)
@@ -224,13 +230,24 @@ export function apply(ctx, config) {
         log.error(`[select-explain] 启动流程失败：${error.message}`)
       }
     }
-    return () => stop(log)
+    return () => {
+      disposed = true
+      if (restartTimer) {
+        clearTimeout(restartTimer)
+        restartTimer = null
+      }
+      stop(log)
+    }
   })
 
   const runDir = resolveRunDir()
   const restart = () => {
+    if (disposed) return
     stop(log)
-    setTimeout(() => {
+    if (restartTimer) clearTimeout(restartTimer)
+    restartTimer = setTimeout(() => {
+      restartTimer = null
+      if (disposed) return
       try {
         start(config, log)
       } catch (error) {
