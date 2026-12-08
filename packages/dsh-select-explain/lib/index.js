@@ -120,10 +120,11 @@ function prepareRunDir(sourceDir) {
  * @param {string} appDir 运行目录
  * @returns {NodeJS.ProcessEnv} 干净的子进程环境
  */
-function childEnv(appDir) {
+function childEnv(appDir, petBase) {
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   env.SELECT_EXPLAIN_HOME = appDir
+  if (petBase) env.SELECT_EXPLAIN_PET_BASE = petBase
   return env
 }
 
@@ -134,7 +135,7 @@ function childEnv(appDir) {
  * @param {{ info: Function, warn: Function, error: Function }} log 日志器
  * @returns {import('node:child_process').ChildProcess | null} 子进程句柄
  */
-function start(config, log) {
+function start(config, log, petBase) {
   if (child && child.exitCode === null && !child.killed) return child
 
   const electron = resolveElectron(config)
@@ -152,7 +153,7 @@ function start(config, log) {
   const appDir = prepareRunDir(sourceDir)
   const spawned = spawn(electron, [appDir], {
     cwd: appDir,
-    env: childEnv(appDir),
+    env: childEnv(appDir, petBase),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })
@@ -221,11 +222,14 @@ export function apply(ctx, config) {
   let disposed = false
   let restartTimer = null
 
+  const webPort = typeof ctx.webServer?.port === 'number' ? ctx.webServer.port : 0
+  const petBase = webPort > 0 ? `http://127.0.0.1:${webPort}` : ''
+
   ctx.effect(() => {
     disposed = false
     if (config?.autoStart !== false) {
       try {
-        start(config, log)
+        start(config, log, petBase)
       } catch (error) {
         log.error(`[select-explain] 启动流程失败：${error.message}`)
       }
@@ -249,7 +253,7 @@ export function apply(ctx, config) {
       restartTimer = null
       if (disposed) return
       try {
-        start(config, log)
+        start(config, log, petBase)
       } catch (error) {
         log.error(`[select-explain] 设置保存后重启失败：${error.message}`)
       }

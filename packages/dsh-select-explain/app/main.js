@@ -975,8 +975,16 @@ function saveConfig() {
   }
 }
 
-/** 端口可能每次启动都变：配置里的地址不通时，在 56940~57020 里扫一遍。 */
+/** 端口可能每次启动都变：优先用插件注入的当前 DSH 端口，再退回配置和 56940~57020 扫描。 */
 async function resolvePetBase() {
+  const envBase = String(process.env.SELECT_EXPLAIN_PET_BASE || '').trim();
+  if (envBase && (await petAlive(envBase))) {
+    if (cfg.petBaseUrl !== envBase) {
+      cfg.petBaseUrl = envBase;
+      saveConfig();
+    }
+    return envBase;
+  }
   if (await petAlive(cfg.petBaseUrl)) return cfg.petBaseUrl;
   for (let port = 56940; port <= 57020; port++) {
     const base = `http://127.0.0.1:${port}`;
