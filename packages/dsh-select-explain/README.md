@@ -34,6 +34,8 @@ plugin_manager install_bundle <本目录的绝对路径>
 
 安装后插件默认启用并立即拉起应用；停用插件会关闭应用。
 
+警告：目录安装是链接安装。实测对本插件执行 `plugin_manager remove_bundle` 会顺着链接清空这个源目录。卸载/重装前先提交或备份本目录；被删后可在仓库里用 `git checkout -- packages/dsh-select-explain` 恢复。
+
 ## 使用前提
 
 - Windows

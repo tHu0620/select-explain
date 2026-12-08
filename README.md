@@ -195,6 +195,7 @@ ELECTRON_RUN_AS_NODE=1 "$HOME/.dsh/electron/electron.exe" . --searchtest
 仓库里的 `packages/dsh-select-explain/` 是一个 DSH bundle（宿主插件 `dsh-select-explain`），由 DSH 拉起本应用，不再依赖手动 `start.cmd`。
 
 - 安装：`plugin_manager install_bundle`，target 填本机 `packages/dsh-select-explain` 目录的绝对路径；安装后的 entryId 是 `include:dsh-select-explain`，启停都用它。
+- 注意：目录安装是**链接安装**。实测对本插件执行 `plugin_manager remove_bundle` 会顺着链接清空这个源目录（`packages/dsh-select-explain` 被删空）。卸载或重装前先把该目录备份/提交，源目录被删后可用 `git checkout -- packages/dsh-select-explain` 恢复。
 - 运行数据：`%USERPROFILE%\.dsh\profiles\<profile>\select-explain\`（配置、术语本、历史、截图都落在这里）；插件升级只同步代码，不覆盖这些数据文件。
 - 首次启用会把包内 `app/` 同步到该目录，再用 `%USERPROFILE%\.dsh\electron\electron.exe` 启动；所以仍需本机已装 DSH 桌面版。
 - 热键、托盘、语音、划词行为与绿色版完全一致；桌宠 TTS 仍依赖 dsh-pet 的 `127.0.0.1:56955`。
