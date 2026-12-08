@@ -1027,6 +1027,14 @@ function speechSymbols(text) {
   );
 }
 
+/** 数学语境里的乘号点（·/⋅）读作“乘”；行首列表圆点不受影响。 */
+function dotTimes(t) {
+  return String(t || '').replace(
+    /([A-Za-z0-9)\]}\u0370-\u03ff])\s*[·⋅]\s*([A-Za-z0-9(\[\u0370-\u03ff√])/g,
+    '$1 乘 $2'
+  );
+}
+
 /**
  * LaTeX → 能念出来的中文近似读法。
  * 支持矩阵、分段函数、多行公式、积分/求和上下限、导数、转置、范数、概率/统计记号；
@@ -1173,7 +1181,7 @@ function mathToSpeech(tex) {
     ['\\neq', ' 不等于 '], ['\\approx', ' 约等于 '], ['\\simeq', ' 约等于 '], ['\\sim', ' 约等于 '],
     ['\\equiv', ' 恒等于 '], ['\\propto', ' 正比于 '], ['\\ll', ' 远小于 '], ['\\gg', ' 远大于 '],
     ['\\times', ' 乘 '], ['\\cdots', '，'], ['\\ldots', '，'], ['\\dots', '，'], ['\\vdots', '，'], ['\\ddots', '，'],
-    ['\\cdot', ' 点 '], ['\\pm', ' 正负 '], ['\\mp', ' 负正 '], ['\\div', ' 除以 '],
+    ['\\cdot', ' 乘 '], ['\\pm', ' 正负 '], ['\\mp', ' 负正 '], ['\\div', ' 除以 '],
     ['\\infty', ' 无穷大 '], ['\\partial', ' 偏导 '], ['\\nabla', ' 梯度 '], ['\\aleph', ' 阿列夫 '],
     ['\\iiint', ' 三重积分 '], ['\\iint', ' 二重积分 '], ['\\oint', ' 环路积分 '], ['\\int', ' 积分 '],
     ['\\sum', ' 求和 '], ['\\prod', ' 连乘 '],
@@ -1253,6 +1261,7 @@ function mathToSpeech(tex) {
   s = s.replace(/\|/g, ' 给定 ');
 
   /* ---------- 收尾：符号、括号、运算符 ---------- */
+  s = dotTimes(s);
   s = speechSymbols(s);
   s = s.replace(/[{}]/g, ' ');
   s = s.replace(/\\([a-zA-Z]+)/g, (m, w) => ' ' + w + ' ');
@@ -1341,6 +1350,7 @@ function toBubbleText(md) {
     .replace(/[ \t]+/g, ' ')
     .trim();
   t = stripMathForSpeech(t);
+  t = dotTimes(t);
   t = t.replace(/([A-Za-z0-9)\]])\s*\^\{?([A-Za-z0-9]+)\}?/g, '$1 的 $2 次方 ');
   t = t.replace(/\^\s*\{?([A-Za-z0-9]+)\}?/g, ' 的 $1 次方 ');
   t = speechSymbols(t);
@@ -1389,6 +1399,8 @@ function speechText(md, capChars) {
   t = t.replace(/```[\s\S]*?```/g, '。（中间有代码，跳过。）');
   t = t.replace(/`([^`]*)`/g, ' $1 ');
   t = stripMathForSpeech(t);
+  t = t.replace(/^\s*[·⋅]\s+/gm, '');
+  t = dotTimes(t);
   t = t.replace(/\[\^[^\]]*\]/g, '');
   t = speechSymbols(t);
   // 单侧极限的自然写法：x→0+、趋近于 0-（只认极限语境，避免 3-x 被读成 3 负 x）
