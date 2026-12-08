@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('api', {
   onDelta: (cb) => ipcRenderer.on('answer:delta', (_e, v) => cb(v)),
   onDone: (cb) => ipcRenderer.on('answer:done', (_e, v) => cb(v)),
   onError: (cb) => ipcRenderer.on('answer:error', (_e, v) => cb(v)),
-  onThinking: (cb) => ipcRenderer.on('answer:thinking', () => cb()),
+  onThinking: (cb) => ipcRenderer.on('answer:thinking', (_e, v) => cb(v)),
   onPet: (cb) => ipcRenderer.on('answer:pet', (_e, v) => cb(v)),
   onUsage: (cb) => ipcRenderer.on('answer:usage', (_e, v) => cb(v)),
   onSpeakFallback: (cb) => ipcRenderer.on('answer:speak-fallback', (_e, v) => cb(v)),

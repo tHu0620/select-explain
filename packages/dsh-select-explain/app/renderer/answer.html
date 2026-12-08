@@ -437,7 +437,7 @@
     fit();
   });
 
-  window.api.onThinking(() => { if (busy) statusEl.textContent = '思考中…'; });
+  window.api.onThinking((label) => { if (busy) statusEl.textContent = (typeof label === 'string' && label) || '思考中…'; });
   window.api.onDelta((chunk) => { raw += chunk; if (busy) statusEl.textContent = '生成中…'; paint(); });
   window.api.onDone((full) => {
     fullText = full || raw;

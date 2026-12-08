@@ -731,6 +731,23 @@ function composeFirstMessage(selection, title, question, doc, quotes) {
   return `${ctx}${bg}${sel}\n【用户的问题】${question || '解释这段文字'}`;
 }
 
+/** 内容审核拦截时，去掉【文档全文（背景资料）】再试。
+ *  文档背景常是整篇网页（新闻/案件/医疗等），比选区更容易误触审核。 */
+function stripDocContext(msgs) {
+  let changed = false;
+  for (const m of msgs) {
+    if (!m || m.role !== 'user' || typeof m.content !== 'string') continue;
+    const start = m.content.indexOf('【文档全文（背景资料）】');
+    if (start < 0) continue;
+    let end = m.content.indexOf('【选中的原文', start);
+    if (end < 0) end = m.content.indexOf('【用户的问题】', start);
+    if (end < 0) continue;
+    m.content = m.content.slice(0, start) + m.content.slice(end);
+    changed = true;
+  }
+  return changed;
+}
+
 function startStream(win, attempt = 0) {
   stopStream();
   bumpSpeech('new stream');
@@ -770,12 +787,33 @@ function startStream(win, attempt = 0) {
         res.on('data', (d) => (buf += d));
         res.on('end', () => {
           let msg = `HTTP ${res.statusCode}`;
+          let rid = '';
           try {
-            msg = JSON.parse(buf)?.error?.message || msg;
+            const j = JSON.parse(buf);
+            msg = j?.error?.message || msg;
+            rid = j?.error?.request_id || j?.request_id || '';
           } catch {
             /* 保留状态码 */
           }
+          const risk = /content\s+(exists\s+)?risk|content\s+risk|内容.{0,6}风险/i.test(msg);
+          const reqMsgs = requestMessages();
+          const hadDoc = reqMsgs.some(
+            (m) => typeof m.content === 'string' && m.content.includes('【文档全文（背景资料）】')
+          );
+          if (risk && stripDocContext(reqMsgs)) {
+            console.log('[stream] content risk, retry without document context');
+            sendTo(win, 'answer:thinking', '背景资料触发接口内容审核，已去掉背景资料重试…');
+            startStream(win, attempt);
+            return;
+          }
           streaming = false;
+          if (risk) {
+            const id = rid ? `（request_id: ${rid}）` : '';
+            const hint = hadDoc ? '已自动去掉背景资料重试，仍未通过；' : '';
+            msg =
+              `接口的内容审核没通过${id}。这不是应用故障，通常是选区、背景资料或问题里含有接口判定为敏感的内容。` +
+              `${hint}可以缩小选区、换个问法，或点「换模型重试」。`;
+          }
           sendTo(win, 'answer:error', msg);
         });
         return;
