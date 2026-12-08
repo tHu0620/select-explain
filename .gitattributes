@@ -1,0 +1,12 @@
+* text=auto
+
+# Windows 脚本必须保持 CRLF（cmd/vbs 对 LF 敏感）
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制资源不做换行转换
+*.png binary
+*.pdf binary
+*.woff2 binary
+*.ttf binary

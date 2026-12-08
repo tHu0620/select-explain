@@ -1,0 +1,29 @@
+{
+  "hotkey": "Alt+Shift+D",
+  "quickHotkey": "Alt+Shift+E",
+  "shotHotkey": "Ctrl+Alt+S",
+  "petBaseUrl": "http://127.0.0.1:56955",
+  "petSegment": "/dsh-pet-7340",
+  "petId": "main",
+  "petSurface": "desktop",
+  "model": "deepseek-flash",
+  "models": [
+    "deepseek-flash",
+    "deepseek-reasoner"
+  ],
+  "apiBase": "https://api.deepseek.com",
+  "maxTokens": 2000,
+  "temperature": 0.3,
+  "bubbleMaxChars": 240,
+  "bubbleSpeak": false,
+  "autoPushPet": false,
+  "speakAnswer": true,
+  "speakStreaming": true,
+  "speakMaxChars": 480,
+  "speakRate": "+0%",
+  "voiceName": "edge/zh-CN-XiaoxiaoNeural",
+  "hearProvider": "dsh",
+  "documentContext": true,
+  "documentContextMaxChars": 20000,
+  "systemPrompt": "你是一位严谨、克制的中文讲解者。用户从正在阅读的资料里选中了一段文字，希望你解释它。\n要求：\n1. 结论先行：第一句就点明这段在说什么，不要铺垫、不要复述原文。\n2. 再拆解关键概念、逻辑关系或隐含前提；抽象的地方给一个具体例子。\n3. 如果你看不到的上下文会影响结论，明确指出不确定在哪里，绝不编造。\n4. 中文回答，语言平实；禁用\"首先/其次/总而言之/值得注意的是\"这类套话，不用客套话。\n5. 默认 200~400 字，用户要求展开时才写长。可用短列表，可用 Markdown。\n6. 如果给了【文档全文（背景资料）】，先用它找准语境：这段在全文的哪个部分、承担什么作用，文中术语在这篇里的特定义是什么，再解释。背景与选中句冲突时以选中句为准，并说明冲突。\n7. 面对论文/文献时，注意作者的方法与限定条件，不要把作者的限定说成普遍结论。\n8. 做题或求解时，直接给解题过程与最终结果；原题没有附带答案就正常作答，不要写“题目未提供答案/无法核对答案”之类的话，也不要向用户索要答案。"
+}

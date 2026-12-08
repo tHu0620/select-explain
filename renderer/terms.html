@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>术语本</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body {
+    font: 14px/1.6 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    color: #e6e9ef;
+    -webkit-user-select: none;
+  }
+  #card {
+    position: fixed; inset: 8px;
+    background: #15171c;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px 6px 12px;
+    -webkit-app-region: drag;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  #head .dot { width: 8px; height: 8px; border-radius: 50%; background: #6aa8ff; }
+  #head .t { font-size: 12.5px; color: #cfd6e4; }
+  #head .n { font-size: 11px; color: #7f8798; }
+  #head .sp { flex: 1; }
+  .btn {
+    -webkit-app-region: no-drag;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.09);
+    color: #dfe4ee; border-radius: 7px;
+    font-size: 11.5px; padding: 2px 9px; cursor: pointer;
+  }
+  .btn:hover { background: rgba(255,255,255,.13); }
+  #search { padding: 7px 12px 0; }
+  #q {
+    width: 100%; box-sizing: border-box;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.1);
+    color: #e6e9ef; border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  #q:focus { border-color: rgba(106,168,255,.5); background: rgba(106,168,255,.06); }
+  #list { flex: 1; overflow-y: auto; padding: 6px 12px 12px; }
+  #list::-webkit-scrollbar { width: 8px; }
+  #list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+  .row {
+    border: 1px solid rgba(255,255,255,.07);
+    background: rgba(255,255,255,.03);
+    border-radius: 9px; padding: 8px 10px; margin: 6px 0;
+    position: relative;
+  }
+  .row .term { color: #9cc2ff; font-weight: 600; font-size: 13px; padding-right: 20px; }
+  .row .def {
+    color: #c7cedd; font-size: 12px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .row .meta { color: #6e7687; font-size: 10.5px; margin-top: 3px; }
+  .row .x {
+    position: absolute; right: 6px; top: 6px;
+    color: #8b93a5; cursor: pointer; font-size: 12px;
+    padding: 1px 4px; border-radius: 4px;
+  }
+  .row .x:hover { color: #ff8a8a; background: rgba(255,120,120,.1); }
+  #empty { color: #7f8798; font-size: 12px; text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<div id="card">
+  <div id="head">
+    <span class="dot"></span>
+    <span class="t">术语本</span>
+    <span class="n" id="n"></span>
+    <span class="sp"></span>
+    <button class="btn" id="exp">导出 md</button>
+    <button class="btn" id="cl">✕</button>
+  </div>
+  <div id="search"><input id="q" placeholder="搜索术语或定义（/ 聚焦）" /></div>
+  <div id="list"><div id="empty">还没有收录术语。在答案窗点「术语」即可存入当前问答。</div></div>
+</div>
+<script>
+  const listEl = document.getElementById('list');
+  const nEl = document.getElementById('n');
+  const qEl = document.getElementById('q');
+  let terms = [];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function visible() {
+    const q = qEl.value.trim().toLowerCase();
+    const out = [];
+    terms.forEach((t, i) => {
+      const hay = (t.term || '') + ' ' + (t.def || '') + ' ' + (t.ctx || '') + ' ' + (t.title || '');
+      if (!q || hay.toLowerCase().includes(q)) out.push({ t, i });
+    });
+    return out;
+  }
+
+  function render() {
+    const items = visible();
+    nEl.textContent = terms.length ? (qEl.value.trim() ? '匹配 ' + items.length + ' / ' + terms.length : '共 ' + terms.length + ' 条') : '';
+    if (!terms.length) {
+      listEl.innerHTML = '<div id="empty">还没有收录术语。在答案窗点「术语」即可存入当前问答。</div>';
+      return;
+    }
+    if (!items.length) {
+      listEl.innerHTML = '<div id="empty">没有匹配的术语</div>';
+      return;
+    }
+    listEl.innerHTML = items
+      .map(
+        ({ t, i }) =>
+          '<div class="row" data-i="' + i + '">' +
+          '<div class="term">' + esc(t.term) + '</div>' +
+          '<div class="def">' + esc(t.def || '') + '</div>' +
+          '<div class="meta">' + new Date(t.t).toLocaleString('zh-CN') + (t.source ? ' · ' + esc(t.source) : '') + '</div>' +
+          '<span class="x" data-x="' + i + '" title="删除">✕</span>' +
+          '</div>'
+      )
+      .join('');
+  }
+
+  document.getElementById('cl').addEventListener('click', () => window.api.closeTerms());
+  document.getElementById('exp').addEventListener('click', () => window.api.exportTerms());
+  qEl.addEventListener('input', render);
+  listEl.addEventListener('click', (e) => {
+    const x = e.target.getAttribute('data-x');
+    if (x !== null) window.api.removeTerm(Number(x));
+  });
+  window.api.onTerms((list) => {
+    terms = Array.isArray(list) ? list : [];
+    render();
+  });
+  window.api.onExport((r) => {
+    if (r && r.ok) {
+      nEl.textContent = '已导出 ' + r.count + ' 条';
+      setTimeout(render, 1600);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.api.closeTerms();
+    else if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# 构建产物
+dist/
+release/
+
+# 运行日志
+*.log
+run.log
+
+# 个人数据（不属于源码）
+history.jsonl
+terms.jsonl
+术语本.md
+
+# 含桌面/个人内容的截图，不公开
+shot-history.png
+shot-shotask.png
+shot-shotans.png
+
+# 临时补丁与备份
+_patch*.js
+_*.bak
+*.bak

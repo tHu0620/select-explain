@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>历史记录</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font: 14px/1.6 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; color: #e6e9ef; -webkit-user-select: none; }
+  #card {
+    position: fixed; inset: 8px; background: #15171c;
+    border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #head { display: flex; align-items: center; gap: 8px; padding: 7px 10px 6px 12px; -webkit-app-region: drag; border-bottom: 1px solid rgba(255,255,255,.06); }
+  #head .dot { width: 8px; height: 8px; border-radius: 50%; background: #6aa8ff; }
+  #head .t { font-size: 12.5px; color: #cfd6e4; }
+  #head .n { font-size: 11px; color: #7f8798; }
+  #head .sp { flex: 1; }
+  .btn { -webkit-app-region: no-drag; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); color: #dfe4ee; border-radius: 7px; font-size: 11.5px; padding: 2px 9px; cursor: pointer; }
+  .btn:hover { background: rgba(255,255,255,.13); }
+  #search { padding: 7px 12px 0; }
+  #q { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #e6e9ef; border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; }
+  #q:focus { border-color: rgba(106,168,255,.5); background: rgba(106,168,255,.06); }
+  #list { flex: 1; overflow-y: auto; padding: 6px 12px 12px; }
+  #list::-webkit-scrollbar { width: 8px; }
+  #list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+  .row { border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.03); border-radius: 9px; padding: 8px 10px; margin: 6px 0; cursor: pointer; }
+  .row:hover { border-color: rgba(106,168,255,.45); background: rgba(106,168,255,.07); }
+  .row .q { color: #9cc2ff; font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .s { color: #c7cedd; font-size: 12px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row .meta { color: #6e7687; font-size: 10.5px; margin-top: 3px; }
+  #empty { color: #7f8798; font-size: 12px; text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<div id="card">
+  <div id="head">
+    <span class="dot"></span>
+    <span class="t">历史记录</span>
+    <span class="n" id="n"></span>
+    <span class="sp"></span>
+    <button class="btn" id="cl">✕</button>
+  </div>
+  <div id="search"><input id="q" placeholder="搜索问题、原文或窗口标题（/ 聚焦）" /></div>
+  <div id="list"><div id="empty">正在读取…</div></div>
+</div>
+<script>
+  const listEl = document.getElementById('list');
+  const nEl = document.getElementById('n');
+  const qEl = document.getElementById('q');
+  let rows = [];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+  function render() {
+    const q = qEl.value.trim().toLowerCase();
+    const shown = rows.filter((r) => {
+      if (!q) return true;
+      return ((r.question || '') + ' ' + (r.selection || '') + ' ' + (r.title || '')).toLowerCase().includes(q);
+    });
+    nEl.textContent = rows.length ? (q ? '匹配 ' + shown.length + ' / ' + rows.length : '共 ' + rows.length + ' 条') : '';
+    if (!shown.length) {
+      listEl.innerHTML = '<div id="empty">' + (rows.length ? '没有匹配的记录' : '还没有历史记录') + '</div>';
+      return;
+    }
+    listEl.innerHTML = shown
+      .map((r) => {
+        const title = (r.question || r.selection || '').replace(/\s+/g, ' ').slice(0, 60);
+        const sel = (r.selection || '').replace(/\s+/g, ' ').slice(0, 120);
+        const time = r.t ? new Date(r.t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        return (
+          '<div class="row" data-i="' + r.i + '">' +
+          '<div class="q">' + esc(title || '（无问题）') + '</div>' +
+          (sel ? '<div class="s">' + esc(sel) + '</div>' : '') +
+          '<div class="meta">' + esc(time) + (r.title ? ' · ' + esc(r.title.slice(0, 40)) : '') + ' · 答案 ' + r.answerLen + ' 字</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+  listEl.addEventListener('click', (e) => {
+    const row = e.target.closest('.row');
+    if (!row) return;
+    window.api.openHistory(Number(row.dataset.i));
+  });
+  qEl.addEventListener('input', render);
+  document.getElementById('cl').addEventListener('click', () => window.api.closeHistory());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.api.closeHistory();
+    else if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+  });
+  window.api.onHistory((list) => {
+    rows = Array.isArray(list) ? list : [];
+    render();
+    qEl.focus();
+  });
+</script>
+</body>
+</html>
