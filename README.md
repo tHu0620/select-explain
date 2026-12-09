@@ -1,9 +1,45 @@
-# 划词提问 select-explain
+# select-explain · DSH 划词提问插件
 
-在任何 Windows 应用（Word、Typora、浏览器、PDF 阅读器…）里选中一段文字，按热键，弹出小卡片提问；
-DeepSeek 流式回答显示在答题窗里（正文大字号），答完 **桌宠会用语音念给你听**，也可以一键把摘要推到桌宠气泡。
+**DeepSeek Harness（DSH）插件**：在任意 Windows 应用里选中文字，按热键让 DeepSeek 解释，答案显示在答题窗，并可用 DSH 桌宠朗读。
 
-## 快速开始
+本仓库提供两种用法：
+
+| 用法 | 入口 | 适合 |
+| --- | --- | --- |
+| **DSH 插件（推荐）** | DSH 插件市场安装 | 已装 DSH，想随 DSH 启停、在设置页配置 |
+| 独立应用 | 根目录 `start.cmd` | 不装 DSH，或想单独运行 |
+
+## 通过 DSH 插件市场安装（推荐）
+
+1. 打开 DSH，进入 **插件 → 插件市场**（DSH 0.2.0 及更早：**设置 → 插件市场**）。
+2. 搜索 **划词提问** 或 **select-explain**。
+3. 点安装；装好后刷新页面（需要时重启 DSH）。插件会自动拉起划词应用。
+4. 打开 **设置 → 划词提问**，按需修改热键、模型、朗读音色。
+5. 在 Word / 浏览器 / Typora 里选中文字，按 `Alt+Shift+D` 提问。
+
+> 插件市场的数据来自 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 目录。市场里暂时搜不到时，用下面的命令安装；收录后就可以直接在市场里点安装。
+
+### 命令行安装（市场搜不到时）
+
+DSH Desktop 的 profile 由桌面应用管理，不能直接用 `dsh plugin --profile desktop` 安装；请在插件市场里安装，或让 DSH 里的 agent 用 `plugin_manager install_bundle` 安装本地目录。普通 `dsh web` 可以用：
+
+```sh
+dsh plugin --profile web add github:tHu0620/select-explain#path:/packages/dsh-select-explain
+```
+
+本地开发或已 clone 仓库：
+
+```text
+plugin_manager install_bundle <仓库>\packages\dsh-select-explain
+```
+
+> 目录安装是链接安装。对本插件执行 `plugin_manager remove_bundle` 会顺着链接清空源目录；卸载前先提交或备份。详见 [插件 README](packages/dsh-select-explain/README.md)。
+
+## 独立应用（可选）
+
+不装 DSH 也能单独运行。独立版和插件版功能相同，但配置、历史、术语本各存一份。
+
+### 启动
 
 ```cmd
 start.cmd

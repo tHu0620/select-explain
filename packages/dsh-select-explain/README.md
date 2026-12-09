@@ -1,6 +1,6 @@
 # select-explain
 
-由 DSH 宿主插件拉起本地 Electron 应用 **select-explain**：划词提问、截屏取词、术语本，三件事在同一个桌面助手里完成。
+**DeepSeek Harness（DSH）插件**：由 DSH 宿主插件拉起本地 Electron 应用 **select-explain**，划词提问、截屏取词、术语本，三件事在同一个桌面助手里完成。
 
 ## 它做什么
 
@@ -24,9 +24,18 @@
 
 `<DSH profile>` 通常是 `%USERPROFILE%\.dsh\profiles\desktop`。代码也在同一目录，但升级同步会保留上面这些数据文件。
 
-## 安装
+## 从 DSH 插件市场安装（推荐）
 
-本地开发安装（DSH 的 `plugin_manager`）：
+1. 打开 DSH，进入 **插件 → 插件市场**（DSH 0.2.0 及更早：**设置 → 插件市场**）。
+2. 搜索 **划词提问** 或 **select-explain**。
+3. 点安装；装好后刷新页面（需要时重启 DSH）。插件默认启用并自动拉起应用。
+4. 打开 **设置 → 划词提问**，按需修改热键、模型、朗读音色。
+
+> 市场里暂时搜不到时，用下面的本地安装方式。市场数据来自 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 目录。
+
+## 本地开发安装
+
+用 DSH 的 `plugin_manager` 安装本目录：
 
 ```text
 plugin_manager install_bundle <本目录的绝对路径>
